@@ -1,0 +1,27 @@
+# Network Configuration for Plant Count Service - EXAMPLE
+# Copy this file to 'IP_ports' and fill in your actual network details
+# DO NOT commit the 'IP_ports' file to version control (it's in .gitignore)
+
+# Server Configuration
+SERVER_HOST=0.0.0.0
+SERVER_PORT=7677
+
+# Network Stack IPs
+# Replace these with your actual IP addresses
+EXTERNAL_IP=YOUR_EXTERNAL_IP_HERE        # e.g., 93.150.189.34
+WINDOWS_NGINX_IP=YOUR_WINDOWS_IP_HERE    # e.g., 192.168.1.186
+WSL_IP=YOUR_WSL_IP_HERE                  # e.g., 172.28.132.119
+MINIKUBE_IP=YOUR_MINIKUBE_IP_HERE        # e.g., 192.168.49.2
+
+# Ports
+MINIKUBE_NODEPORT=30677
+POSTGRES_PORT=5432
+POSTGRES_EXTERNAL_PORT=5433
+
+# MetalLB IP Range  
+# Adjust to match your Minikube network
+METALLB_IP_START=192.168.49.100
+METALLB_IP_END=192.168.49.110
+
+# Service URLs
+SERVER_URL=http://${EXTERNAL_IP}:${SERVER_PORT}

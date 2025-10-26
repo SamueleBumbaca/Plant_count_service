@@ -1,0 +1,71 @@
+services:
+  # PostgreSQL database with PostGIS
+  db:
+    image: postgis/postgis:15-3.3
+    container_name: plant_count_db
+    environment:
+      POSTGRES_DB: plant_count_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"  # Use 5433 to avoid conflict with local PostgreSQL
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - plant_count_network
+
+  # FastAPI Server
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: plant_count_server
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: plant_count_db
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+    ports:
+      - "7677:7677"
+    volumes:
+      - ./backbones:/app/backbones:ro
+      - server_data:/app/data
+    depends_on:
+      - db
+    networks:
+      - plant_count_network
+    # Uncomment below for GPU support (requires NVIDIA Container Toolkit)
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+  # Client (for testing only)
+  # Note: For actual use, run client on local machine with display
+  # client:
+  #   build:
+  #     context: ./client
+  #     dockerfile: Dockerfile
+  #   container_name: plant_count_client
+  #   environment:
+  #     DISPLAY: $DISPLAY
+  #     SERVER_URL: http://server:7677
+  #   volumes:
+  #     - /tmp/.X11-unix:/tmp/.X11-unix
+  #     - ./client/data:/app/data
+  #   depends_on:
+  #     - server
+  #   networks:
+  #     - plant_count_network
+
+volumes:
+  postgres_data:
+  server_data:
+
+networks:
+  plant_count_network:
+    driver: bridge

@@ -1,0 +1,80 @@
+# Configuration for Plant Count Service
+
+# Server Configuration
+server:
+  host: "0.0.0.0"
+  port: 7677
+  external_ip: "93.150.189.34"
+  domain: "server.sagea.com"
+  
+# Database Configuration
+database:
+  host: "postgres-service"  # For Kubernetes deployment
+  port: 5432
+  name: "plant_count_db"
+  user: "postgres"
+  # Password should be set via K8s secrets
+
+# Training Configuration
+training:
+  batch_size: 16
+  max_epochs: 200
+  patience: 15  # Early stopping
+  precision: "mixed"  # FP16
+  device: "cuda:0"  # Use GPU if available
+  
+  # Model backbones
+  models:
+    rtdetr-l:
+      backbone: "backbones/rtdetr-l.pt"
+      min_annotations: 60
+    rtdetr-x:
+      backbone: "backbones/rtdetr-x.pt"
+      min_annotations: 100
+
+# Prediction Configuration
+prediction:
+  slice_height: 224
+  slice_width: 224
+  overlap_height_ratio: 0.25
+  overlap_width_ratio: 0.25
+  postprocess_type: "NMS"
+  postprocess_match_metric: "IOS"
+  postprocess_match_threshold: 0.5
+  confidence_threshold: 0.3
+
+# Annotation Configuration
+annotation:
+  max_tiles: 150
+  default_tile_size_m: 1.12
+  
+# Client Configuration
+client:
+  server_url: "http://93.150.189.34:7677"
+  # Alternative: "http://server.sagea.com:7677"
+  data_dir: "data"
+  
+# Kubernetes Configuration
+kubernetes:
+  replicas: 2
+  resources:
+    server:
+      requests:
+        cpu: "2"
+        memory: "4Gi"
+        gpu: 1
+      limits:
+        cpu: "4"
+        memory: "8Gi"
+        gpu: 1
+    postgres:
+      requests:
+        cpu: "500m"
+        memory: "1Gi"
+      limits:
+        cpu: "1"
+        memory: "2Gi"
+  
+  storage:
+    postgres_size: "10Gi"
+    server_data_size: "50Gi"

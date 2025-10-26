@@ -1,0 +1,96 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: plant-count-server
+  labels:
+    app: plant-count-server
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: plant-count-server
+  template:
+    metadata:
+      labels:
+        app: plant-count-server
+    spec:
+      containers:
+      - name: server
+        image: plant_count_service_01-server:latest
+        imagePullPolicy: Never  # Use local image from minikube
+        ports:
+        - containerPort: 7677
+          protocol: TCP
+        env:
+        - name: DB_HOST
+          value: "postgres-service"
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_NAME
+          value: "plant_count_db"
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: postgres-secret
+              key: username
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: postgres-secret
+              key: password
+        resources:
+          requests:
+            memory: "2Gi"
+            cpu: "1"
+          limits:
+            memory: "4Gi"
+            cpu: "2"
+        volumeMounts:
+        - name: maps-storage
+          mountPath: /app/data/maps
+        - name: models-storage
+          mountPath: /app/data/models
+        - name: results-storage
+          mountPath: /app/data/results
+        - name: backbones
+          mountPath: /app/backbones
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 7677
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 7677
+          initialDelaySeconds: 10
+          periodSeconds: 5
+      volumes:
+      - name: maps-storage
+        persistentVolumeClaim:
+          claimName: maps-pvc
+      - name: models-storage
+        persistentVolumeClaim:
+          claimName: models-pvc
+      - name: results-storage
+        persistentVolumeClaim:
+          claimName: results-pvc
+      - name: backbones
+        hostPath:
+          path: /data/backbones
+          type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: plant-count-service
+spec:
+  type: NodePort
+  selector:
+    app: plant-count-server
+  ports:
+  - protocol: TCP
+    port: 7677
+    targetPort: 7677
+    nodePort: 30677  # Fixed NodePort

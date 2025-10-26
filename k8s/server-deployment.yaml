@@ -1,0 +1,112 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: plant-count-server
+  labels:
+    app: plant-count-server
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: plant-count-server
+  template:
+    metadata:
+      labels:
+        app: plant-count-server
+    spec:
+      containers:
+      - name: server
+        image: plant-count-server:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 7677
+          protocol: TCP
+        env:
+        - name: DB_HOST
+          value: "postgres-service"
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_NAME
+          value: "plant_count_db"
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: postgres-secret
+              key: username
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: postgres-secret
+              key: password
+        resources:
+          requests:
+            memory: "4Gi"
+            cpu: "2"
+            nvidia.com/gpu: "1"
+          limits:
+            memory: "8Gi"
+            cpu: "4"
+            nvidia.com/gpu: "1"
+        volumeMounts:
+        - name: backbones
+          mountPath: /app/backbones
+          readOnly: true
+        - name: data
+          mountPath: /app/data
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 7677
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 7677
+          initialDelaySeconds: 10
+          periodSeconds: 5
+      volumes:
+      - name: backbones
+        hostPath:
+          path: /home/samuelebumbaca/repositories/Plant_count_service_0.1/backbones
+          type: Directory
+      - name: data
+        persistentVolumeClaim:
+          claimName: server-data-pvc
+      nodeSelector:
+        gpu: "true"  # Ensure deployment on GPU nodes
+      tolerations:
+      - key: nvidia.com/gpu
+        operator: Exists
+        effect: NoSchedule
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: plant-count-service
+spec:
+  type: NodePort
+  selector:
+    app: plant-count-server
+  ports:
+  - port: 7677
+    targetPort: 7677
+    nodePort: 30677
+    protocol: TCP
+    name: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: plant-count-service-external
+spec:
+  type: LoadBalancer
+  externalIPs:
+  - 93.150.189.34
+  selector:
+    app: plant-count-server
+  ports:
+  - port: 7677
+    targetPort: 7677
+    protocol: TCP
+    name: http
